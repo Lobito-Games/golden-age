@@ -13,7 +13,7 @@
 // Sprache: gespeicherte Wahl (Umschalter), sonst Browsersprache (deutsch -> Deutsch, alles andere -> Englisch)
 (function(){ var l = null; try { l = localStorage.getItem('gz_lang'); } catch(e){}
   if (l !== 'de' && l !== 'en') l = /^de\b/i.test(navigator.language || '') ? 'de' : 'en';
-  window.GZ_LANG = l; window.GZ_BUILD = '2026-12-23 21:26'; document.documentElement.lang = l; if (l === 'de') document.title = 'Das goldene Zeitalter'; })();
+  window.GZ_LANG = l; window.GZ_BUILD = '2026-12-23 21:45'; document.documentElement.lang = l; if (l === 'de') document.title = 'Das goldene Zeitalter'; })();
 // Angaben für „als App installieren“ (Name, Symbol, eigenes Fenster) – nur auf der Webseite, nicht als lokale Datei oder eingebettet
 (function(){ try { if (!/^https?:$/.test(location.protocol) || window.top !== window.self) return;
   var i = function(n){ return document.querySelector('link[rel=icon][sizes="' + n + 'x' + n + '"]').href; }, u = location.origin + location.pathname, n = document.title, l = document.createElement('link');
@@ -106,6 +106,11 @@ button{font-family:var(--f);cursor:pointer}
 #combat .die span{width:58px;height:58px;display:block} #combat .die svg{width:100%;height:100%;filter:drop-shadow(0 3px 3px rgba(0,0,0,.45))}
 #combat .die small{font:11px system-ui;color:#5a4632}
 #combat .cb-act{display:flex;gap:8px;justify-content:center}
+/* Einblendung „versenkt“: Einfluss und Treibgut */
+#combat .sunkrew{position:absolute;left:59%;width:max-content;max-width:430px;box-sizing:border-box;top:50%;transform:translate(-50%,-50%);z-index:6;min-width:300px;padding:12px 26px 14px;text-align:center;border:2px solid #7a3b1e;border-radius:12px;background:linear-gradient(#fbf1d8,#e8d3a2);color:#2a1a08;box-shadow:0 8px 26px rgba(0,20,40,.6);animation:sunkin .5s cubic-bezier(.2,1.5,.4,1)}
+#combat .sunkrew .sr-h{font:400 22px var(--fsc)} #combat .sunkrew .sr-i{display:flex;align-items:center;justify-content:center;gap:10px;margin:4px 0} #combat .sunkrew .sr-i .gi{width:52px;height:52px;animation:sunkpulse .8s .35s ease-out 2}
+#combat .sunkrew .sr-i b{font:700 44px/1 var(--f);color:#2e7d32} #combat .sunkrew .sr-i span{font:18px var(--f)} #combat .sunkrew .sr-g{font:16px var(--f);margin-top:4px} #combat .sunkrew .sr-s{font:13px system-ui;color:#5a4632;margin-top:6px} #combat .sunkrew small{color:#8a2a1e}
+@keyframes sunkin{from{transform:translate(-50%,-50%) scale(.4);opacity:0}} @keyframes sunkpulse{50%{transform:scale(1.3)}}
 #combat .cb-log{font:15px var(--f);text-align:center;color:#3a2a1a;min-height:22px}
 #combat .cb-right{min-height:0;overflow:auto;border-radius:10px;padding:10px 12px;color:var(--ink);background:linear-gradient(180deg,#f1e6c9,#dcc697);border:1px solid #7a5c36;box-shadow:inset 0 0 26px rgba(120,80,30,.3);font:12px system-ui;position:relative}
 #combat .cb-right .tt-ill{height:140px}
@@ -298,8 +303,9 @@ table.mk .fc{color:#8a7a60;font-size:10px}
 .plist{display:flex;flex-direction:column;gap:6px}
 .pin{display:flex;gap:8px;align-items:center}
 .pin input{flex:0 0 190px;font:17px var(--f);padding:4px 8px;border:1px solid #8a6b42;border-radius:6px;background:#fbf5e6}
-.sw{display:flex;gap:3px;flex-wrap:wrap;max-width:190px}
+.sw{display:flex;gap:3px;flex-wrap:wrap;max-width:200px}
 .sw i{width:15px;height:15px;border-radius:50%;border:2px solid #fff8;cursor:pointer;box-shadow:0 1px 2px #0006}
+.sw i.rnd{display:grid;place-items:center;font:800 10px/1 system-ui;font-style:normal;color:#fff;text-shadow:0 0 2px #000,0 0 2px #000}
 .sw i.on{border-color:#24170d;transform:scale(1.2)} .sw i.used{opacity:.3}
 .chk{font:14px system-ui;color:#3a2c1c;display:flex;gap:6px;align-items:center}
 .hint{font:12px/1.4 system-ui;color:#6a5a44}
@@ -1585,7 +1591,7 @@ svg.gi.gico{width:20px;height:20px;vertical-align:middle}
     }
   }
   function colonialSunk(D, G, s, byRef) {
-    log(G, 'colonial_sunk', { ship: s.id, by: byRef });
+    log(G, 'colonial_sunk', { ship: s.id, by: byRef }); const entry = G.log[G.log.length - 1];
     G.colonial = G.colonial.filter(x => x !== s);
     G.discard.cards.push(s.id);
     if (byRef && byRef.kind === 'player') {
@@ -1593,6 +1599,7 @@ svg.gi.gico{width:20px;height:20px;vertical-align:middle}
       if (c.sunkInfluence) p.infl.push({ v: c.sunkInfluence, src: 'sunk:' + s.id });
       p.gold += c.sunkGold;
       let lost = 0; Object.entries(s.sunkGoods).forEach(([g, n]) => { lost += stowLoot(D, G, p, g, n); });
+      Object.assign(entry, { goods: clone(s.sunkGoods), gold: c.sunkGold || 0, lost });   // für die Einblendung am Ende des Schusswechsels
       if (lost) notice(G, p.id, 'flotsam_lost', { n: lost });
       if (c.special === 'kraken') gainSpecialCard(D, G, p, 'kraken_baendiger');
     }
@@ -3478,6 +3485,15 @@ const PALETTE = [['#b8342a','Red'],['#2f6fb0','Blue'],['#3f8a3a','Green'],['#8a4
   ['#1f8a8a','Teal'],['#c0507a','Pink'],['#7a7a24','Olive'],['#3b3b3b','Black'],['#c9a51a','Yellow'],
   ['#7a1f2b','Maroon'],['#22386e','Navy'],['#7a4a26','Brown'],['#a0308a','Magenta'],['#7fae2e','Lime'],
   ['#2a9fc9','Sky'],['#e0674f','Coral'],['#4b3a9a','Indigo'],['#6b7a86','Slate'],['#b08d57','Sand']];
+// Farbwahl „zufällig“ (Wert -1): wird erst beim Spielstart aufgelöst. Kapitäne bekommen dann ihre Lieblingsfarbe, falls frei, alle anderen eine freie Zufallsfarbe
+const RND = -1, colCss = k => k < 0 ? 'conic-gradient(#b8342a,#c9a51a,#3f8a3a,#2a9fc9,#8a4fb0,#b8342a)' : PALETTE[k % PALETTE.length][0], colPor = k => k < 0 ? '#8a7450' : PALETTE[k % PALETTE.length][0];
+const rndSw = (attr, on) => `<i ${attr} data-k="-1" title="Random colour" class="rnd ${on ? 'on' : ''}" style="background:${colCss(RND)}">?</i>`;
+function resolveColors(cols, caps){
+  const res = cols.slice(), free = () => PALETTE.map((_, k) => k).filter(k => !res.includes(k));
+  caps.forEach((c, i) => { if (c && res[i] < 0) { const k = PALETTE.findIndex(x => x[1] === (CAPTAINS[c] || {}).color); if (k >= 0 && !res.includes(k)) res[i] = k; } });
+  res.forEach((k, i) => { if (k < 0) { const f = free(); res[i] = f[Math.floor(Math.random() * f.length)]; } });
+  return res;
+}
 let G = null, APP = null, VIEW = null, ME = null, PC = [];
 // Computer-Kapitäne: gleiche KI, andere Strategie (data/kapitaene.csv, Profile in src/ai.js)
 GZAI.init(D);
@@ -3945,18 +3961,19 @@ function startScreen(){
   const pl = o.querySelector('.plist');
   const draw = () => {
     o.querySelectorAll('.np').forEach(b=>b.classList.toggle('main', +b.dataset.n===n));
-    pl.innerHTML = Array.from({length:n},(_,i)=>`<div class="pin"><span class="dot" style="background:${PALETTE[colors[i]][0]}"></span>
+    pl.innerHTML = Array.from({length:n},(_,i)=>`<div class="pin"><span class="dot" style="background:${colCss(colors[i])}"></span>
       <input value="${(pl.querySelector(`input[data-i="${i}"]`)||{}).value||nameOf(i)}" data-i="${i}" maxlength="18">
-      <span class="whoico">${SHOW_POR ? (ai[i] && ai[i]!=='random' ? porImg(ai[i],'sm',PALETTE[colors[i]][0]) : ai[i]==='random' ? `<span class="por ph sm" style="--pc:${PALETTE[colors[i]][0]}">?</span>` : porPh('sm', PALETTE[colors[i]][0])) : (ai[i]?'🦜':'👤')}</span><select class="who" data-w="${i}" title="Human or computer captain"><option value="">Human</option><option value="random" ${ai[i]==='random'?'selected':''}>Random captain</option>${CAP_ORDER.map(c=>`<option value="${c}" ${ai[i]===c?'selected':''}>${CAPTAINS[c].name} – ${CAPTAINS[c].title}</option>`).join('')}</select>
+      <span class="whoico">${SHOW_POR ? (ai[i] && ai[i]!=='random' ? porImg(ai[i],'sm',colPor(colors[i])) : ai[i]==='random' ? `<span class="por ph sm" style="--pc:${colPor(colors[i])}">?</span>` : porPh('sm', colPor(colors[i]))) : (ai[i]?'🦜':'👤')}</span><select class="who" data-w="${i}" title="Human or computer captain"><option value="">Human</option><option value="random" ${ai[i]==='random'?'selected':''}>Random captain</option>${CAP_ORDER.map(c=>`<option value="${c}" ${ai[i]===c?'selected':''}>${CAPTAINS[c].name} – ${CAPTAINS[c].title}</option>`).join('')}</select>
       ${ai[i]?`<select class="lvl" data-l="${i}">${Object.keys(LEVEL_NAMES).map(l=>`<option value="${l}" ${lvl[i]===l?'selected':''}>${LEVEL_NAMES[l]}</option>`).join('')}</select>`:''}
-      <span class="sw">${PALETTE.map((c,k)=>`<i data-i="${i}" data-k="${k}" title="${c[1]}" class="${colors[i]===k?'on':''} ${colors.slice(0,n).includes(k)&&colors[i]!==k?'used':''}" style="background:${c[0]}"></i>`).join('')}</span>
-      ${ai[i]==='random'?`<div class="capinfo"><b>Random captain</b> – one of the ten, revealed when you set sail.</div>`:ai[i]?`<div class="capinfo ${SHOW_POR?'withpor':''}">${SHOW_POR?porImg(ai[i],'lg',PALETTE[colors[i]][0]):''}<div><b>${CAPTAINS[ai[i]].title}</b> – ${CAPTAINS[ai[i]].desc}<br>${capTraits(ai[i])}</div></div>`:''}</div>`).join('');
+      <span class="sw">${PALETTE.map((c,k)=>`<i data-i="${i}" data-k="${k}" title="${c[1]}" class="${colors[i]===k?'on':''} ${colors.slice(0,n).includes(k)&&colors[i]!==k?'used':''}" style="background:${c[0]}"></i>`).join('')}${rndSw(`data-i="${i}"`, colors[i] < 0)}</span>
+      ${ai[i]==='random'?`<div class="capinfo"><b>Random captain</b> – one of the ten, revealed when you set sail${colors[i] < 0 ? ', in the captain\'s own colour if it is free' : ''}.</div>`:ai[i]?`<div class="capinfo ${SHOW_POR?'withpor':''}">${SHOW_POR?porImg(ai[i],'lg',colPor(colors[i])):''}<div><b>${CAPTAINS[ai[i]].title}</b> – ${CAPTAINS[ai[i]].desc}<br>${capTraits(ai[i])}</div></div>`:''}</div>`).join('');
     pl.querySelectorAll('[data-w]').forEach(b=>b.onchange=()=>{ const i=+b.dataset.w, inp=pl.querySelector(`input[data-i="${i}"]`), old=nameOf(i);
       ai[i] = b.value || false; if (!inp.value.trim() || inp.value===old || autoNames.has(inp.value)) inp.value = nameOf(i);
       if (ai[i] && ai[i] !== 'random') { const k = colIdx(ai[i]), j = colors.indexOf(k); if (j < 0 || j >= n || j === i) colors[i] = k; }   // Wunschfarbe, wenn frei
+      if (ai[i] === 'random') colors[i] = RND;
       pl.querySelectorAll('input[data-i]').forEach(x => { const q = +x.dataset.i; if (q !== i && autoNames.has(x.value)) x.value = nameOf(q); }); draw(); });
     pl.querySelectorAll('[data-l]').forEach(b=>b.onchange=()=>{ lvl[+b.dataset.l] = b.value; });
-    pl.querySelectorAll('.sw i').forEach(s=>s.onclick=()=>{ const i=+s.dataset.i, k=+s.dataset.k; const j=colors.indexOf(k); if (j>=0 && j<n) colors[j]=colors[i]; colors[i]=k; draw(); });
+    pl.querySelectorAll('.sw i').forEach(s=>s.onclick=()=>{ const i=+s.dataset.i, k=+s.dataset.k; const j=k < 0 ? -1 : colors.indexOf(k); if (j>=0 && j<n) colors[j]=colors[i]; colors[i]=k; draw(); });
   };
   o.querySelectorAll('.np').forEach(b=>b.onclick=()=>{ n=+b.dataset.n; draw(); });
   o.querySelector('#spor').onchange = e => { SHOW_POR = e.target.checked; try { localStorage.setItem('gz_portraits', SHOW_POR?'1':'0'); } catch(x){} draw(); };
@@ -3966,11 +3983,11 @@ function startScreen(){
   o.querySelector('#go').onclick = () => { SFX('parrot');
     // Zufalls-Kapitäne auflösen: bevorzugt einer, der noch nicht am Tisch sitzt
     for (let i = 0; i < n; i++) if (ai[i] === 'random') { const free = CAP_ORDER.filter(c => !ai.slice(0, n).includes(c)), pool = free.length ? free : CAP_ORDER; ai[i] = pool[Math.floor(Math.random() * pool.length)];
-      const inp = pl.querySelector(`input[data-i="${i}"]`); if (inp && (inp.value === 'Random captain' || !inp.value.trim())) inp.value = nameOf(i);
-      const k = colIdx(ai[i]); if (!colors.slice(0, n).includes(k)) colors[i] = k; }
+      const inp = pl.querySelector(`input[data-i="${i}"]`); if (inp && (inp.value === 'Random captain' || !inp.value.trim())) inp.value = nameOf(i); }
+    const cols = resolveColors(colors.slice(0, n), ai.slice(0, n));
     const nm = [...pl.querySelectorAll('input')].map((x,i)=>x.value.trim()||('Player '+(i+1)));
     G = E.newGame(D, { seed: (Date.now() ^ (Math.random()*1e9)) >>> 0, players: n, names: nm });
-    APP = { colors: colors.slice(0,n).map(k=>PALETTE[k][0]), skip: o.querySelector('#skip').checked, seen: {}, stories: {}, ai: ai.slice(0,n).map((c,i)=>c ? { cap: c, lvl: lvl[i] } : false), aiFast: false };
+    APP = { colors: cols.map(k=>PALETTE[k][0]), skip: o.querySelector('#skip').checked, seen: {}, stories: {}, ai: ai.slice(0,n).map((c,i)=>c ? { cap: c, lvl: lvl[i] } : false), aiFast: false };
     VIEW = null; setColors(); o.remove(); refresh();
   };
 }
@@ -4415,7 +4432,7 @@ function publicToast(e){
     case 'treasure_wrong': return `✖ <b>${pname(e.player)}</b> searched in the wrong place (−3 influence).`;
     case 'fame': return `★ <b>${pname(e.player)}</b> bought fame (${e.cost} gold).`;
     case 'card_played': return `🏴‍☠️ <b>${pname(e.player)}</b> plays <b>${cardName(e.card)}</b>.`;
-    case 'colonial_sunk': return `☠ The ${shipName(e.ship)} sinks!`;
+    case 'colonial_sunk': return `☠ The ${shipName(e.ship)} sinks!${sunkInf(e)}`;
     case 'player_sunk': return `☠ <b>${pname(e.player)}</b>'s ship sank!`;
     case 'storm': return `🌩 A storm rages over the sea!`;
     case 'mission_ok': return `✔ <b>${pname(e.player)}</b> completed a passage mission.`;
@@ -4452,6 +4469,7 @@ function render(){
   turnBlink();
   influencePop();
 }
+const sunkInf = e => { const v = e.by && e.by.kind==='player' && D.ships[e.ship].sunkInfluence; return v ? ` (${v > 0 ? '+' : '−'}${Math.abs(v)} 🎭)` : ''; };
 // Einfluss geändert: 🎭 in der Spielerleiste leuchtet kurz auf, wird größer, dazu +1 / −1
 let LAST_INF = null;
 function influencePop(){
@@ -4748,7 +4766,7 @@ function logLine(e){
     case 'fire_start': return `🔥 Exchange of fire: ${refName(e.att)} vs ${refName(e.def)}.`;
     case 'fire_end': return `Exchange of fire over (${({sunk:'a ship sank',ended:'broken off',fled:'fled',left_board:'out of range',max_rounds:'night falls'})[e.why]||e.why}).`;
     case 'intercept_colonial': return `⚔ The ${shipName(e.ship)} intercepts ${P(e.player)}.`;
-    case 'colonial_sunk': return `☠ The ${shipName(e.ship)} sinks${e.by&&e.by.kind==='player'?' – '+P(e.by.id)+' collects the flotsam':''}.`;
+    case 'colonial_sunk': return `☠ The ${shipName(e.ship)} sinks${e.by&&e.by.kind==='player'?' – '+P(e.by.id)+' collects the flotsam':''}.${sunkInf(e)}`;
     case 'board_start': return `🪝 ${P(e.player)} boards ${refName(e.target)}.`;
     case 'board_result': return e.win ? `⚔ The boarding succeeds (${e.att}:${e.def}).` : `⚔ The boarding fails (${e.att}:${e.def}).`;
     case 'board_tie': return '⚔ Boarding: a draw – nothing happens.';
@@ -5184,13 +5202,21 @@ function sceneLayout(pos){
 }
 const layoutNow = () => !CBV.gone ? sceneLayout(CBV.pos) : CBV.goneBy==='me' ? {me:{x:-25,rot:180},opp:{x:70,rot:CBV.lastOpp??-90},ring:4} : {me:{x:30,rot:CBV.lastMe??-90},opp:{x:125,rot:0},ring:4};
 const seaT = () => `translate(${CBV.sea.tx}px,${CBV.sea.ty}px) rotate(${CBV.sea.a}deg)`;
+// Einblendung nach dem Versenken eines Kolonialschiffs: Einfluss groß mit Symbol, darunter Treibgut (goods/lost stehen ab Server 1.3 im Protokoll)
+function sunkHTML(e){
+  const v = D.ships[e.ship].sunkInfluence || 0, n = Object.values(e.goods || {}).reduce((a, b) => a + b, 0);
+  return `<div class="sunkrew"><div class="sr-h">☠ The ${shipName(e.ship)} is sunk!</div>
+    ${v ? `<div class="sr-i">${GI('infl')}<b>${v > 0 ? '+' : '−'}${Math.abs(v)}</b><span>influence for ${pname(e.by.id)}</span></div>` : ''}
+    ${e.gold ? `<div class="sr-g">💰 +${e.gold} gold</div>` : ''}${n ? `<div class="sr-g">Flotsam: ${goodsChips(e.goods)}${e.lost ? ` <small>(${e.lost} did not fit on board)</small>` : ''}</div>` : ''}
+    <div class="sr-s">${v > 0 ? `Your reward for sinking it: each influence point makes every fame step 1 gold cheaper.` : 'This ship brings no influence. Stronger ships do – and influence makes fame cheaper.'}</div></div>`;
+}
 function sceneHTML(){
   const L = layoutNow(), src = fsrc(), o = refObj(src, CBV.opp);
   const dis = CBV.opp.kind==='colonial' ? (o && o.hp<=o.red) : E.isDisabled(D, o);
   const flag = r => r.kind==='player' ? `<span class="sflag" style="background:${cssv(PC[r.id])}"></span>` : `<span class="sflag" style="background:#f4ecd8"><i></i></span>`;
   const shipImg = (who, r, o2, cls) => `<div class="sship ${who} ${cls}" style="left:${o2.x}%;transform:translate(-50%,-50%) rotate(${o2.rot}deg)"><img src="${AS.illuOrt.schiff_oben}">${flag(r)}</div>`;
   return `<div class="scene"><div class="sea" style="transform:${seaT()}"></div><div class="sline" style="left:${L.me.x}%;width:${L.opp.x-L.me.x}%"><span>${CBV.gone?'out of range':`distance ${L.ring} · ${DIE}${RINGDIE(L.ring)}${L.ring===3 && MAXR()===4 ? ` · 💣 ${pname(CBV.mortar)} ${DIE}12` : ''}`}</span></div>
-    ${shipImg('me', CBV.me, L.me, E.isDisabled(D, src.players[CBV.me.id])?'dis':'')}${shipImg('opp', CBV.opp, L.opp, (CBV.opp.kind==='colonial'?'col ':'')+(dis?'dis':'')+(CBV.oppSunk?' sunk':''))}</div>`;
+    ${shipImg('me', CBV.me, L.me, E.isDisabled(D, src.players[CBV.me.id])?'dis':'')}${shipImg('opp', CBV.opp, L.opp, (CBV.opp.kind==='colonial'?'col ':'')+(dis?'dis':'')+(CBV.oppSunk?' sunk':''))}${CBV.over && CBV.sunkLog ? sunkHTML(CBV.sunkLog) : ''}</div>`;
 }
 function gridHTML(picks){
   const cur = CBV.gone ? null : CBV.pos, mx = MAXR(), rings = mx===4 ? [1,2,3] : [1,2,3];
@@ -5330,9 +5356,10 @@ async function animateFight(prev, L){
     const why = F.why;
     if (why==='left_board' || why==='fled') { const w = why==='left_board' ? CBV.lastWinner : (F.fled ? (F.att.kind==='player' && F.att.id===F.fled.by ? 'att' : 'def') : null); await moveFight('escape', w); }
     CBV.over = true; CBV.why = why;
+    CBV.sunkLog = L.find(e => e.msg==='colonial_sunk' && e.by && e.by.kind==='player') || null; if (CBV.sunkLog) SFX('chime');
     CBV.lastLog = ({sunk:'☠ A ship sinks – the exchange of fire is over.', ended:'You break off – the enemy cannot follow.', fled:'The flight succeeds – the ships drift apart.', left_board:'Out of range – the exchange of fire is over.', max_rounds:'The day does not last forever – the cannons must rest.'})[why] || 'The exchange of fire is over.';
     renderFight();
-    if (!humanInvolved([F.att, F.def])) { await wait(APP.aiFast ? 600 : 1400); }
+    if (!humanInvolved([F.att, F.def])) { await wait((APP.aiFast ? 600 : 1400) + (CBV.sunkLog ? 1200 : 0)); }
     else await new Promise(res => { CBV.closeFn = res; });
     const m = document.getElementById('combat'); if (m) m.remove(); CBV = null;
     return;
@@ -6047,7 +6074,7 @@ function onlineApp(room){
   const prev = APP && APP.online && APP.code === room.code ? APP : null;
   let seen = {}; try { seen = JSON.parse(localStorage.getItem('gz_online_seen_' + room.code) || '{}'); } catch(e){}
   APP = Object.assign(prev || { seen, stories: {}, last: {}, pview: {} }, { online: true, code: room.code, skip: true, aiFast: false,
-    colors: room.seats.map(s => PALETTE[s.color % PALETTE.length][0]), ai: room.seats.map(s => s.kind === 'ai' ? { cap: s.cap, lvl: s.lvl } : false) });
+    colors: room.seats.map(s => colPor(s.color)), ai: room.seats.map(s => s.kind === 'ai' ? { cap: s.cap, lvl: s.lvl } : false) });
   setColors();
 }
 function onlineSync(m){
@@ -6186,6 +6213,7 @@ async function onlineStart(join){
   onlineHome();
 }
 const ON_CAPS = () => [['', 'Human (invite a friend)'], ['random', 'Random captain'], ...CAP_ORDER.map(c => [c, `${CAPTAINS[c].name} – ${CAPTAINS[c].title}`])];
+const onRnd = () => (ONLINE.features || []).includes('rndcolor');   // Server kann „zufällige Farbe“
 let ON_NEW = { n: 3, seats: [null, { kind: 'human' }, { kind: 'ai', cap: 'random', lvl: 'normal' }, { kind: 'ai', cap: 'random', lvl: 'normal' }, { kind: 'ai', cap: 'random', lvl: 'normal' }], color: 1 };
 function onlineHome(){
   ONLINE.view = 'home'; ONLINE.on = false;
@@ -6196,11 +6224,11 @@ function onlineHome(){
   const o = el(startWrap(`
     ${startHead('online')}
     <div class="row"><b>Your pirate name</b> <input id="onname" maxlength="18" value="${ESC(ONLINE.name || onlineName())}" style="font:16px system-ui;width:180px"> <span id="onstat" class="on"></span></div>
-    ${ONLINE.games.length ? `<div class="sep">your games</div><div class="ongames">${ONLINE.games.map(g => `<div class="ong"><b>${g.code}</b> <span>${g.seats.map((s, i) => `<span class="dot" style="background:${PALETTE[s.color % PALETTE.length][0]}"></span>${ESC(s.kind === 'ai' && !s.name ? 'Captain' : s.name)}${i === g.you ? ' (you)' : ''}`).join(', ')}</span> <small>${st(g)}</small> <button class="btn sm main" data-open="${g.code}">${g.status === 'done' ? 'Look' : 'Open'}</button>${(ONLINE.features || []).includes('close') && g.status !== 'done' && g.seats[g.you] && g.seats[g.you].host ? ` <button class="btn sm" data-close="${g.code}" title="Close this game for all players">✖ Close</button>` : ''}</div>`).join('')}</div>` : ''}
+    ${ONLINE.games.length ? `<div class="sep">your games</div><div class="ongames">${ONLINE.games.map(g => `<div class="ong"><b>${g.code}</b> <span>${g.seats.map((s, i) => `<span class="dot" style="background:${colCss(s.color)}"></span>${ESC(s.kind === 'ai' && !s.name ? 'Captain' : s.name)}${i === g.you ? ' (you)' : ''}`).join(', ')}</span> <small>${st(g)}</small> <button class="btn sm main" data-open="${g.code}">${g.status === 'done' ? 'Look' : 'Open'}</button>${(ONLINE.features || []).includes('close') && g.status !== 'done' && g.seats[g.you] && g.seats[g.you].host ? ` <button class="btn sm" data-close="${g.code}" title="Close this game for all players">✖ Close</button>` : ''}</div>`).join('')}</div>` : ''}
     <div class="sep">new game</div>
     <div class="row"><b>Players</b> ${[2,3,4,5].map(k => `<button class="btn np ${ON_NEW.n === k ? 'main' : ''}" data-n="${k}">${k}</button>`).join('')}</div>
-    <div class="plist">${Array.from({ length: ON_NEW.n }, (_, i) => i === 0 ? `<div class="pin"><span class="dot" style="background:${PALETTE[ON_NEW.color][0]}"></span><b style="min-width:150px">You</b>
-        <span class="sw">${PALETTE.map((c, k) => `<i data-k="${k}" title="${c[1]}" class="${ON_NEW.color === k ? 'on' : ''}" style="background:${c[0]}"></i>`).join('')}</span></div>` :
+    <div class="plist">${Array.from({ length: ON_NEW.n }, (_, i) => i === 0 ? `<div class="pin"><span class="dot" style="background:${colCss(ON_NEW.color)}"></span><b style="min-width:150px">You</b>
+        <span class="sw">${PALETTE.map((c, k) => `<i data-k="${k}" title="${c[1]}" class="${ON_NEW.color === k ? 'on' : ''}" style="background:${c[0]}"></i>`).join('')}${onRnd() ? rndSw('', ON_NEW.color < 0) : ''}</span></div>` :
       `<div class="pin"><span class="dot" style="background:#999"></span><select data-w="${i}">${ON_CAPS().map(([v, n]) => `<option value="${v}" ${(ON_NEW.seats[i].kind === 'ai' ? ON_NEW.seats[i].cap : '') === v ? 'selected' : ''}>${ESC(n)}</option>`).join('')}</select>
         ${ON_NEW.seats[i].kind === 'ai' ? `<select data-l="${i}">${Object.keys(LEVEL_NAMES).map(l => `<option value="${l}" ${ON_NEW.seats[i].lvl === l ? 'selected' : ''}>${LEVEL_NAMES[l]}</option>`).join('')}</select>` : '<small>open seat – share the invite link</small>'}</div>`).join('')}</div>
     <button class="btn main" id="oncreate" style="align-self:center;font-size:19px">🏴‍☠️ Create game</button>
@@ -6221,9 +6249,11 @@ function onlineHome(){
   o.querySelectorAll('[data-l]').forEach(s => s.onchange = () => { ON_NEW.seats[+s.dataset.l].lvl = s.value; });
   o.querySelector('#oncreate').onclick = async () => {
     nm.onchange();
+    if (ON_NEW.color < 0 && !onRnd()) ON_NEW.color = Math.floor(Math.random() * PALETTE.length);
     const used = [ON_NEW.color];
     const seats = ON_NEW.seats.slice(0, ON_NEW.n).map((s, i) => { if (!i) return null; const o2 = Object.assign({}, s);
       if (s.kind === 'ai' && s.cap !== 'random') { const k = PALETTE.findIndex(c => c[1] === (CAPTAINS[s.cap] || {}).color); if (k >= 0 && !used.includes(k)) o2.color = k; }
+      if (s.kind === 'ai' && s.cap === 'random' && onRnd()) o2.color = RND;
       if (o2.color === undefined) { let k = 0; while (used.includes(k)) k++; o2.color = k; }
       used.push(o2.color); return o2; });
     try { await orequest({ t: 'create', n: ON_NEW.n, color: ON_NEW.color, seats }); } catch(e){ toast('⚠ ' + ESC(e.message), 3500); }
@@ -6241,13 +6271,13 @@ function onlineRoomDraw(){
   const R = ONLINE.room, me = R.you, host = R.seats[me] && R.seats[me].host, full = R.seats.every(s => s.taken);
   box.innerHTML = `<div class="h" style="font-size:24px;text-align:center">Game <span class="bigcode">${R.code}</span></div>
     <div class="row" style="justify-content:center"><input id="oninv" readonly value="${ESC(inviteLink(R.code))}" style="font:13px system-ui;width:min(420px,70vw)"> <button class="btn sm main" id="oncopy">Copy invite link</button></div>
-    <div class="onseats">${R.seats.map((s, i) => { const col = PALETTE[s.color % PALETTE.length][0], cap = s.kind === 'ai' && CAPTAINS[s.cap] ? s.cap : null;
+    <div class="onseats">${R.seats.map((s, i) => { const col = colPor(s.color), cap = s.kind === 'ai' && CAPTAINS[s.cap] ? s.cap : null;
       const who = s.kind === 'ai' ? `${cap ? (SHOW_POR ? porImg(cap, 'sm', col) : '🦜') + ` ${ESC(CAPTAINS[cap].name)} <small>${ESC(CAPTAINS[cap].title)}</small>` : (SHOW_POR ? `<span class="por ph sm" style="--pc:${col}">?</span>` : '🦜') + ' Random captain'} <small>· ${LEVEL_NAMES[s.lvl] || ''}</small>`
         : s.taken ? `${SHOW_POR ? porPh('sm', col) : ''} ${ESC(s.name)}${i === me ? ' <small>(you)</small>' : ''}${s.host ? ' <small>⚓ host</small>' : ''}` : `<i>open seat – waiting for a friend …</i>`;
       const ctl = host && i !== me ? `<select data-ss="${i}"><option value="">Human player</option>${ON_CAPS().slice(1).map(([v, n]) => `<option value="${v}" ${s.kind === 'ai' && s.cap === v ? 'selected' : ''}>${ESC(n)}</option>`).join('')}<option value="_remove">✖ remove seat</option></select>
         ${s.kind === 'ai' ? `<select data-sl="${i}">${Object.keys(LEVEL_NAMES).map(l => `<option value="${l}" ${s.lvl === l ? 'selected' : ''}>${LEVEL_NAMES[l]}</option>`).join('')}</select>` : ''}` : '';
-      const sw = (i === me || (host && s.kind === 'ai')) ? `<span class="sw">${PALETTE.map((c, k) => `<i data-seat="${i}" data-k="${k}" title="${c[1]}" class="${s.color === k ? 'on' : ''} ${R.seats.some((x, j) => j !== i && x.color === k) ? 'used' : ''}" style="background:${c[0]}"></i>`).join('')}</span>` : '';
-      return `<div class="onseat" style="--pc:${col}"><span class="dot" style="background:${col}"></span><div class="who">${who}</div>
+      const sw = (i === me || (host && s.kind === 'ai')) ? `<span class="sw">${PALETTE.map((c, k) => `<i data-seat="${i}" data-k="${k}" title="${c[1]}" class="${s.color === k ? 'on' : ''} ${R.seats.some((x, j) => j !== i && x.color === k) ? 'used' : ''}" style="background:${c[0]}"></i>`).join('')}${onRnd() ? rndSw(`data-seat="${i}"`, s.color < 0) : ''}</span>` : '';
+      return `<div class="onseat" style="--pc:${col}"><span class="dot" style="background:${colCss(s.color)}"></span><div class="who">${who}</div>
         <div class="ctl">${s.kind === 'human' && s.taken ? `<small class="${s.online ? 'here' : 'away'}">${s.online ? '● online' : '○ away'}</small>` : ''}${ctl}</div>${sw}</div>`; }).join('')}</div>
     ${host && R.seats.length < 5 ? `<button class="btn sm" id="onadd" style="align-self:flex-start">+ add a seat</button>` : ''}
     <div class="row" style="justify-content:center;gap:12px">${host ? `<button class="btn main ${full ? '' : 'off'}" id="onstartg" style="font-size:19px">⛵ Set sail</button>` : `<i>Waiting for the host to set sail …</i>`}<button class="btn" id="onleave">${host ? 'Close game' : 'Leave'}</button></div>
@@ -6255,7 +6285,7 @@ function onlineRoomDraw(){
   box.querySelector('#oncopy').onclick = () => { const i = box.querySelector('#oninv'); i.select(); try { navigator.clipboard.writeText(i.value); } catch(e){ document.execCommand('copy'); } toast('Invite link copied.'); };
   box.querySelectorAll('.sw i').forEach(s => s.onclick = () => osend({ t: 'color', code: R.code, seat: +s.dataset.seat, k: +s.dataset.k }));
   box.querySelectorAll('[data-ss]').forEach(s => s.onchange = () => { const i = +s.dataset.ss, v = s.value;
-    osend({ t: 'seat', code: R.code, seat: i, s: v === '_remove' ? { kind: 'remove' } : v ? { kind: 'ai', cap: v, lvl: (R.seats[i].lvl || 'normal'), color: (() => { const k = PALETTE.findIndex(c => c[1] === (CAPTAINS[v] || {}).color); return k >= 0 && !R.seats.some((x, j) => j !== i && x.color === k) ? k : R.seats[i].color; })() } : { kind: 'human' } }); });
+    osend({ t: 'seat', code: R.code, seat: i, s: v === '_remove' ? { kind: 'remove' } : v ? { kind: 'ai', cap: v, lvl: (R.seats[i].lvl || 'normal'), color: (() => { if (v === 'random' && onRnd()) return RND; const k = PALETTE.findIndex(c => c[1] === (CAPTAINS[v] || {}).color); return k >= 0 && !R.seats.some((x, j) => j !== i && x.color === k) ? k : R.seats[i].color; })() } : { kind: 'human' } }); });
   box.querySelectorAll('[data-sl]').forEach(s => s.onchange = () => { const i = +s.dataset.sl; osend({ t: 'seat', code: R.code, seat: i, s: { kind: 'ai', cap: R.seats[i].cap || 'random', lvl: s.value, color: R.seats[i].color } }); });
   const add = box.querySelector('#onadd'); if (add) add.onclick = () => osend({ t: 'add_seat', code: R.code });
   const sg = box.querySelector('#onstartg'); if (sg) sg.onclick = () => { if (!full) return toast('Not all seats are taken yet.'); SFX('parrot'); osend({ t: 'start', code: R.code }); };
@@ -6284,20 +6314,6 @@ function onlineBootParam(){
 // Start
 // ====================================================================================================
 // Spielstand bleibt erhalten, wenn eine neue Version der Seite nachgeladen wird (sonst Start mit Fortsetzen-Knopf aus dem Browser-Speicher)
-(function init(){
-  try { giStart(); } catch(e){}
-  const LD = document.getElementById('gzload'); if (LD) { LD.classList.add('done'); setTimeout(() => LD.remove(), 700); }
-  const hot = window.claude && window.claude.hot;
-  try { if (hot && hot.snapshot) hot.snapshot(() => G ? { G, APP } : {}); } catch(e){}
-  // Nach einem Sprachwechsel mitten in der Hotseat-Partie sofort weiterspielen
-  try { if (sessionStorage.getItem('gz_resume')) { sessionStorage.removeItem('gz_resume'); const sv = loadSave(); if (sv) { G = sv.G; APP = sv.APP; APP.ai = APP.ai || []; VIEW = null; setColors(); refresh(); return; } } } catch(e){ console.error(e); }
-  if (onlineBootParam()) return;
-  let tab = location.protocol === 'file:' ? 'hotseat' : 'online';   // Datei auf dem PC: Hotseat, Webseite: Online (zuletzt gewählter Reiter gewinnt)
-  try { tab = localStorage.getItem('gz_tab') || tab; } catch(e){}
-  const boot = d => { if (d && d.G) { G = d.G; APP = d.APP; APP.ai = APP.ai || []; VIEW = null; setColors(); refresh(); } else if (tab === 'online' && !loadSave()) onlineStart(); else startScreen(); };
-  if (hot && hot.ready) hot.ready(boot); else boot(hot && hot.data);
-})();
-
 // ====================================================================================================
 // Letzte Aktion je Spieler (Spielerleiste oben: Umschalten zwischen „last action“ und Status)
 // ====================================================================================================
@@ -6348,7 +6364,7 @@ function trackNotes(prev, a, L){
       case 'treasure_found': add(e.player, T(`💰 Treasure found: ${e.gold} gold`)); break;
       case 'treasure_wrong': add(e.player, T('✖ Wrong place (−3 🎭)')); break;
       case 'board_result': add(e.attacker, T(e.win ? `⚔️ Boarding won (${e.att}:${e.def})` : `⚔️ Boarding lost (${e.att}:${e.def})`)); break;
-      case 'colonial_sunk': if (e.by && e.by.kind==='player') add(e.by.id, T(`☠ Sank the ${shipName(e.ship)}`)); break;
+      case 'colonial_sunk': if (e.by && e.by.kind==='player') add(e.by.id, T(`☠ Sank the ${shipName(e.ship)}${sunkInf(e)}`)); break;
       case 'plunder_gold': add(e.winner, T(`💰 Plunders ${e.gold} gold`)); break;
       case 'plunder_goods': add(e.winner, T(`📦 Plunders ${e.n} goods`)); break;
       case 'player_sunk': add(e.player, T('☠ Ship sunk!')); break;
@@ -6623,6 +6639,20 @@ function upEffect(key, lv){
   const v = UPV[key][lv];
   return ({ kanonen:`${v} cannons`, takelage:`speed ${v}`, quartiere:`${v} energy per day`, frachtraum:`${v} places below deck`, kombuese:`${v} influence cards`, kajuete:`${v} outposts` })[key];
 }
+// Start ganz am Ende, damit beim Laden eines Spielstands alle Konstanten (z. B. incomeTiles) schon da sind
+(function init(){
+  try { giStart(); } catch(e){}
+  const LD = document.getElementById('gzload'); if (LD) { LD.classList.add('done'); setTimeout(() => LD.remove(), 700); }
+  const hot = window.claude && window.claude.hot;
+  try { if (hot && hot.snapshot) hot.snapshot(() => G ? { G, APP } : {}); } catch(e){}
+  // Nach einem Sprachwechsel mitten in der Hotseat-Partie sofort weiterspielen
+  try { if (sessionStorage.getItem('gz_resume')) { sessionStorage.removeItem('gz_resume'); const sv = loadSave(); if (sv) { G = sv.G; APP = sv.APP; APP.ai = APP.ai || []; VIEW = null; setColors(); refresh(); return; } } } catch(e){ console.error(e); }
+  if (onlineBootParam()) return;
+  let tab = location.protocol === 'file:' ? 'hotseat' : 'online';   // Datei auf dem PC: Hotseat, Webseite: Online (zuletzt gewählter Reiter gewinnt)
+  try { tab = localStorage.getItem('gz_tab') || tab; } catch(e){}
+  const boot = d => { if (d && d.G) { G = d.G; APP = d.APP; APP.ai = APP.ai || []; VIEW = null; setColors(); refresh(); } else if (tab === 'online' && !loadSave()) onlineStart(); else startScreen(); };
+  if (hot && hot.ready) hot.ready(boot); else boot(hot && hot.data);
+})();
 
 </script>
 <script type="text/plain" id="gzjs-de">
@@ -7001,6 +7031,15 @@ const PALETTE = [['#b8342a','Red'],['#2f6fb0','Blue'],['#3f8a3a','Green'],['#8a4
   ['#1f8a8a','Teal'],['#c0507a','Pink'],['#7a7a24','Olive'],['#3b3b3b','Black'],['#c9a51a','Yellow'],
   ['#7a1f2b','Maroon'],['#22386e','Navy'],['#7a4a26','Brown'],['#a0308a','Magenta'],['#7fae2e','Lime'],
   ['#2a9fc9','Sky'],['#e0674f','Coral'],['#4b3a9a','Indigo'],['#6b7a86','Slate'],['#b08d57','Sand']];
+// Farbwahl „zufällig“ (Wert -1): wird erst beim Spielstart aufgelöst. Kapitäne bekommen dann ihre Lieblingsfarbe, falls frei, alle anderen eine freie Zufallsfarbe
+const RND = -1, colCss = k => k < 0 ? 'conic-gradient(#b8342a,#c9a51a,#3f8a3a,#2a9fc9,#8a4fb0,#b8342a)' : PALETTE[k % PALETTE.length][0], colPor = k => k < 0 ? '#8a7450' : PALETTE[k % PALETTE.length][0];
+const rndSw = (attr, on) => `<i ${attr} data-k="-1" title="Zufällige Farbe" class="rnd ${on ? 'on' : ''}" style="background:${colCss(RND)}">?</i>`;
+function resolveColors(cols, caps){
+  const res = cols.slice(), free = () => PALETTE.map((_, k) => k).filter(k => !res.includes(k));
+  caps.forEach((c, i) => { if (c && res[i] < 0) { const k = PALETTE.findIndex(x => x[1] === (CAPTAINS[c] || {}).color); if (k >= 0 && !res.includes(k)) res[i] = k; } });
+  res.forEach((k, i) => { if (k < 0) { const f = free(); res[i] = f[Math.floor(Math.random() * f.length)]; } });
+  return res;
+}
 let G = null, APP = null, VIEW = null, ME = null, PC = [];
 // Computer-Kapitäne: gleiche KI, andere Strategie (data/kapitaene.csv, Profile in src/ai.js)
 GZAI.init(D);
@@ -7468,18 +7507,19 @@ function startScreen(){
   const pl = o.querySelector('.plist');
   const draw = () => {
     o.querySelectorAll('.np').forEach(b=>b.classList.toggle('main', +b.dataset.n===n));
-    pl.innerHTML = Array.from({length:n},(_,i)=>`<div class="pin"><span class="dot" style="background:${PALETTE[colors[i]][0]}"></span>
+    pl.innerHTML = Array.from({length:n},(_,i)=>`<div class="pin"><span class="dot" style="background:${colCss(colors[i])}"></span>
       <input value="${(pl.querySelector(`input[data-i="${i}"]`)||{}).value||nameOf(i)}" data-i="${i}" maxlength="18">
-      <span class="whoico">${SHOW_POR ? (ai[i] && ai[i]!=='random' ? porImg(ai[i],'sm',PALETTE[colors[i]][0]) : ai[i]==='random' ? `<span class="por ph sm" style="--pc:${PALETTE[colors[i]][0]}">?</span>` : porPh('sm', PALETTE[colors[i]][0])) : (ai[i]?'🦜':'👤')}</span><select class="who" data-w="${i}" title="Mensch oder Computer-Kapitän"><option value="">Mensch</option><option value="random" ${ai[i]==='random'?'selected':''}>Zufälliger Kapitän</option>${CAP_ORDER.map(c=>`<option value="${c}" ${ai[i]===c?'selected':''}>${CAPTAINS[c].name} – ${CAPTAINS[c].title}</option>`).join('')}</select>
+      <span class="whoico">${SHOW_POR ? (ai[i] && ai[i]!=='random' ? porImg(ai[i],'sm',colPor(colors[i])) : ai[i]==='random' ? `<span class="por ph sm" style="--pc:${colPor(colors[i])}">?</span>` : porPh('sm', colPor(colors[i]))) : (ai[i]?'🦜':'👤')}</span><select class="who" data-w="${i}" title="Mensch oder Computer-Kapitän"><option value="">Mensch</option><option value="random" ${ai[i]==='random'?'selected':''}>Zufälliger Kapitän</option>${CAP_ORDER.map(c=>`<option value="${c}" ${ai[i]===c?'selected':''}>${CAPTAINS[c].name} – ${CAPTAINS[c].title}</option>`).join('')}</select>
       ${ai[i]?`<select class="lvl" data-l="${i}">${Object.keys(LEVEL_NAMES).map(l=>`<option value="${l}" ${lvl[i]===l?'selected':''}>${LEVEL_NAMES[l]}</option>`).join('')}</select>`:''}
-      <span class="sw">${PALETTE.map((c,k)=>`<i data-i="${i}" data-k="${k}" title="${farbeDe(c[1])}" class="${colors[i]===k?'on':''} ${colors.slice(0,n).includes(k)&&colors[i]!==k?'used':''}" style="background:${c[0]}"></i>`).join('')}</span>
-      ${ai[i]==='random'?`<div class="capinfo"><b>Zufälliger Kapitän</b> – einer der zehn, wird beim Lossegeln verraten.</div>`:ai[i]?`<div class="capinfo ${SHOW_POR?'withpor':''}">${SHOW_POR?porImg(ai[i],'lg',PALETTE[colors[i]][0]):''}<div><b>${CAPTAINS[ai[i]].title}</b> – ${CAPTAINS[ai[i]].desc}<br>${capTraits(ai[i])}</div></div>`:''}</div>`).join('');
+      <span class="sw">${PALETTE.map((c,k)=>`<i data-i="${i}" data-k="${k}" title="${farbeDe(c[1])}" class="${colors[i]===k?'on':''} ${colors.slice(0,n).includes(k)&&colors[i]!==k?'used':''}" style="background:${c[0]}"></i>`).join('')}${rndSw(`data-i="${i}"`, colors[i] < 0)}</span>
+      ${ai[i]==='random'?`<div class="capinfo"><b>Zufälliger Kapitän</b> – einer der zehn, wird beim Lossegeln verraten${colors[i] < 0 ? ' und bekommt seine eigene Farbe, falls sie frei ist' : ''}.</div>`:ai[i]?`<div class="capinfo ${SHOW_POR?'withpor':''}">${SHOW_POR?porImg(ai[i],'lg',colPor(colors[i])):''}<div><b>${CAPTAINS[ai[i]].title}</b> – ${CAPTAINS[ai[i]].desc}<br>${capTraits(ai[i])}</div></div>`:''}</div>`).join('');
     pl.querySelectorAll('[data-w]').forEach(b=>b.onchange=()=>{ const i=+b.dataset.w, inp=pl.querySelector(`input[data-i="${i}"]`), old=nameOf(i);
       ai[i] = b.value || false; if (!inp.value.trim() || inp.value===old || autoNames.has(inp.value)) inp.value = nameOf(i);
       if (ai[i] && ai[i] !== 'random') { const k = colIdx(ai[i]), j = colors.indexOf(k); if (j < 0 || j >= n || j === i) colors[i] = k; }   // Wunschfarbe, wenn frei
+      if (ai[i] === 'random') colors[i] = RND;
       pl.querySelectorAll('input[data-i]').forEach(x => { const q = +x.dataset.i; if (q !== i && autoNames.has(x.value)) x.value = nameOf(q); }); draw(); });
     pl.querySelectorAll('[data-l]').forEach(b=>b.onchange=()=>{ lvl[+b.dataset.l] = b.value; });
-    pl.querySelectorAll('.sw i').forEach(s=>s.onclick=()=>{ const i=+s.dataset.i, k=+s.dataset.k; const j=colors.indexOf(k); if (j>=0 && j<n) colors[j]=colors[i]; colors[i]=k; draw(); });
+    pl.querySelectorAll('.sw i').forEach(s=>s.onclick=()=>{ const i=+s.dataset.i, k=+s.dataset.k; const j=k < 0 ? -1 : colors.indexOf(k); if (j>=0 && j<n) colors[j]=colors[i]; colors[i]=k; draw(); });
   };
   o.querySelectorAll('.np').forEach(b=>b.onclick=()=>{ n=+b.dataset.n; draw(); });
   o.querySelector('#spor').onchange = e => { SHOW_POR = e.target.checked; try { localStorage.setItem('gz_portraits', SHOW_POR?'1':'0'); } catch(x){} draw(); };
@@ -7489,11 +7529,11 @@ function startScreen(){
   o.querySelector('#go').onclick = () => { SFX('parrot');
     // Zufalls-Kapitäne auflösen: bevorzugt einer, der noch nicht am Tisch sitzt
     for (let i = 0; i < n; i++) if (ai[i] === 'random') { const free = CAP_ORDER.filter(c => !ai.slice(0, n).includes(c)), pool = free.length ? free : CAP_ORDER; ai[i] = pool[Math.floor(Math.random() * pool.length)];
-      const inp = pl.querySelector(`input[data-i="${i}"]`); if (inp && (inp.value === 'Zufälliger Kapitän' || !inp.value.trim())) inp.value = nameOf(i);
-      const k = colIdx(ai[i]); if (!colors.slice(0, n).includes(k)) colors[i] = k; }
+      const inp = pl.querySelector(`input[data-i="${i}"]`); if (inp && (inp.value === 'Zufälliger Kapitän' || !inp.value.trim())) inp.value = nameOf(i); }
+    const cols = resolveColors(colors.slice(0, n), ai.slice(0, n));
     const nm = [...pl.querySelectorAll('input')].map((x,i)=>x.value.trim()||('Spieler '+(i+1)));
     G = E.newGame(D, { seed: (Date.now() ^ (Math.random()*1e9)) >>> 0, players: n, names: nm });
-    APP = { colors: colors.slice(0,n).map(k=>PALETTE[k][0]), skip: o.querySelector('#skip').checked, seen: {}, stories: {}, ai: ai.slice(0,n).map((c,i)=>c ? { cap: c, lvl: lvl[i] } : false), aiFast: false };
+    APP = { colors: cols.map(k=>PALETTE[k][0]), skip: o.querySelector('#skip').checked, seen: {}, stories: {}, ai: ai.slice(0,n).map((c,i)=>c ? { cap: c, lvl: lvl[i] } : false), aiFast: false };
     VIEW = null; setColors(); o.remove(); refresh();
   };
 }
@@ -7938,7 +7978,7 @@ function publicToast(e){
     case 'treasure_wrong': return `✖ <b>${pname(e.player)}</b> hat am falschen Ort gesucht (−3 Einfluss).`;
     case 'fame': return `★ <b>${pname(e.player)}</b> hat Ruhm gekauft (${e.cost} Gold).`;
     case 'card_played': return `🏴‍☠️ <b>${pname(e.player)}</b> spielt <b>${cardName(e.card)}</b>.`;
-    case 'colonial_sunk': return `☠ ${gross(derS(e.ship))} sinkt!`;
+    case 'colonial_sunk': return `☠ ${gross(derS(e.ship))} sinkt!${sunkInf(e)}`;
     case 'player_sunk': return `☠ Das Schiff von <b>${pname(e.player)}</b> ist gesunken!`;
     case 'storm': return `🌩 Ein Sturm tobt über die See!`;
     case 'mission_ok': return `✔ <b>${pname(e.player)}</b> hat eine Überfahrtsmission erfüllt.`;
@@ -7975,6 +8015,7 @@ function render(){
   turnBlink();
   influencePop();
 }
+const sunkInf = e => { const v = e.by && e.by.kind==='player' && D.ships[e.ship].sunkInfluence; return v ? ` (${v > 0 ? '+' : '−'}${Math.abs(v)} 🎭)` : ''; };
 // Einfluss geändert: 🎭 in der Spielerleiste leuchtet kurz auf, wird größer, dazu +1 / −1
 let LAST_INF = null;
 function influencePop(){
@@ -8271,7 +8312,7 @@ function logLine(e){
     case 'fire_start': return `🔥 Schusswechsel: ${refName(e.att)} gegen ${refName(e.def,'a')}.`;
     case 'fire_end': return `Schusswechsel vorbei (${({sunk:'ein Schiff ist gesunken',ended:'abgebrochen',fled:'geflohen',left_board:'außer Reichweite',max_rounds:'die Nacht bricht an'})[e.why]||e.why}).`;
     case 'intercept_colonial': return `⚔ ${gross(derS(e.ship))} fängt ${P(e.player)} ab.`;
-    case 'colonial_sunk': return `☠ ${gross(derS(e.ship))} sinkt${e.by&&e.by.kind==='player'?' – '+P(e.by.id)+' sammelt das Treibgut ein':''}.`;
+    case 'colonial_sunk': return `☠ ${gross(derS(e.ship))} sinkt${e.by&&e.by.kind==='player'?' – '+P(e.by.id)+' sammelt das Treibgut ein':''}.${sunkInf(e)}`;
     case 'board_start': return `🪝 ${P(e.player)} entert ${refName(e.target,'a')}.`;
     case 'board_result': return e.win ? `⚔ Das Entern gelingt (${e.att}:${e.def}).` : `⚔ Das Entern scheitert (${e.att}:${e.def}).`;
     case 'board_tie': return '⚔ Gefecht: unentschieden – nichts passiert.';
@@ -8707,13 +8748,21 @@ function sceneLayout(pos){
 }
 const layoutNow = () => !CBV.gone ? sceneLayout(CBV.pos) : CBV.goneBy==='me' ? {me:{x:-25,rot:180},opp:{x:70,rot:CBV.lastOpp??-90},ring:4} : {me:{x:30,rot:CBV.lastMe??-90},opp:{x:125,rot:0},ring:4};
 const seaT = () => `translate(${CBV.sea.tx}px,${CBV.sea.ty}px) rotate(${CBV.sea.a}deg)`;
+// Einblendung nach dem Versenken eines Kolonialschiffs: Einfluss groß mit Symbol, darunter Treibgut (goods/lost stehen ab Server 1.3 im Protokoll)
+function sunkHTML(e){
+  const v = D.ships[e.ship].sunkInfluence || 0, n = Object.values(e.goods || {}).reduce((a, b) => a + b, 0);
+  return `<div class="sunkrew"><div class="sr-h">☠ ${gross(derS(e.ship))} ist versenkt!</div>
+    ${v ? `<div class="sr-i">${GI('infl')}<b>${v > 0 ? '+' : '−'}${Math.abs(v)}</b><span>Einfluss für ${pname(e.by.id)}</span></div>` : ''}
+    ${e.gold ? `<div class="sr-g">💰 +${e.gold} gold</div>` : ''}${n ? `<div class="sr-g">Treibgut: ${goodsChips(e.goods)}${e.lost ? ` <small>(${e.lost} passten nicht mehr an Bord)</small>` : ''}</div>` : ''}
+    <div class="sr-s">${v > 0 ? `Belohnung fürs Versenken: Jeder Punkt Einfluss macht jeden Ruhmschritt 1 Gold billiger.` : 'Dieses Schiff bringt keinen Einfluss. Stärkere Schiffe schon – und Einfluss macht Ruhm billiger.'}</div></div>`;
+}
 function sceneHTML(){
   const L = layoutNow(), src = fsrc(), o = refObj(src, CBV.opp);
   const dis = CBV.opp.kind==='colonial' ? (o && o.hp<=o.red) : E.isDisabled(D, o);
   const flag = r => r.kind==='player' ? `<span class="sflag" style="background:${cssv(PC[r.id])}"></span>` : `<span class="sflag" style="background:#f4ecd8"><i></i></span>`;
   const shipImg = (who, r, o2, cls) => `<div class="sship ${who} ${cls}" style="left:${o2.x}%;transform:translate(-50%,-50%) rotate(${o2.rot}deg)"><img src="${AS.illuOrt.schiff_oben}">${flag(r)}</div>`;
   return `<div class="scene"><div class="sea" style="transform:${seaT()}"></div><div class="sline" style="left:${L.me.x}%;width:${L.opp.x-L.me.x}%"><span>${CBV.gone?'außer Reichweite':`Distanz ${L.ring} · ${DIE}${RINGDIE(L.ring)}${L.ring===3 && MAXR()===4 ? ` · 💣 ${pname(CBV.mortar)} ${DIE}12` : ''}`}</span></div>
-    ${shipImg('me', CBV.me, L.me, E.isDisabled(D, src.players[CBV.me.id])?'dis':'')}${shipImg('opp', CBV.opp, L.opp, (CBV.opp.kind==='colonial'?'col ':'')+(dis?'dis':'')+(CBV.oppSunk?' sunk':''))}</div>`;
+    ${shipImg('me', CBV.me, L.me, E.isDisabled(D, src.players[CBV.me.id])?'dis':'')}${shipImg('opp', CBV.opp, L.opp, (CBV.opp.kind==='colonial'?'col ':'')+(dis?'dis':'')+(CBV.oppSunk?' sunk':''))}${CBV.over && CBV.sunkLog ? sunkHTML(CBV.sunkLog) : ''}</div>`;
 }
 function gridHTML(picks){
   const cur = CBV.gone ? null : CBV.pos, mx = MAXR(), rings = mx===4 ? [1,2,3] : [1,2,3];
@@ -8853,9 +8902,10 @@ async function animateFight(prev, L){
     const why = F.why;
     if (why==='left_board' || why==='fled') { const w = why==='left_board' ? CBV.lastWinner : (F.fled ? (F.att.kind==='player' && F.att.id===F.fled.by ? 'att' : 'def') : null); await moveFight('escape', w); }
     CBV.over = true; CBV.why = why;
+    CBV.sunkLog = L.find(e => e.msg==='colonial_sunk' && e.by && e.by.kind==='player') || null; if (CBV.sunkLog) SFX('chime');
     CBV.lastLog = ({sunk:'☠ Ein Schiff sinkt – der Schusswechsel ist vorbei.', ended:'Abgebrochen – der Gegner kann nicht folgen.', fled:'Die Flucht gelingt – die Schiffe treiben auseinander.', left_board:'Außer Reichweite – der Schusswechsel ist vorbei.', max_rounds:'Der Tag hat nicht ewig Stunden – die Kanonen müssen für heute ruhen.'})[why] || 'Der Schusswechsel ist vorbei.';
     renderFight();
-    if (!humanInvolved([F.att, F.def])) { await wait(APP.aiFast ? 600 : 1400); }
+    if (!humanInvolved([F.att, F.def])) { await wait((APP.aiFast ? 600 : 1400) + (CBV.sunkLog ? 1200 : 0)); }
     else await new Promise(res => { CBV.closeFn = res; });
     const m = document.getElementById('combat'); if (m) m.remove(); CBV = null;
     return;
@@ -9570,7 +9620,7 @@ function onlineApp(room){
   const prev = APP && APP.online && APP.code === room.code ? APP : null;
   let seen = {}; try { seen = JSON.parse(localStorage.getItem('gz_online_seen_' + room.code) || '{}'); } catch(e){}
   APP = Object.assign(prev || { seen, stories: {}, last: {}, pview: {} }, { online: true, code: room.code, skip: true, aiFast: false,
-    colors: room.seats.map(s => PALETTE[s.color % PALETTE.length][0]), ai: room.seats.map(s => s.kind === 'ai' ? { cap: s.cap, lvl: s.lvl } : false) });
+    colors: room.seats.map(s => colPor(s.color)), ai: room.seats.map(s => s.kind === 'ai' ? { cap: s.cap, lvl: s.lvl } : false) });
   setColors();
 }
 function onlineSync(m){
@@ -9709,6 +9759,7 @@ async function onlineStart(join){
   onlineHome();
 }
 const ON_CAPS = () => [['', 'Mensch (Freund einladen)'], ['random', 'Zufälliger Kapitän'], ...CAP_ORDER.map(c => [c, `${CAPTAINS[c].name} – ${CAPTAINS[c].title}`])];
+const onRnd = () => (ONLINE.features || []).includes('rndcolor');   // Server kann „zufällige Farbe“
 let ON_NEW = { n: 3, seats: [null, { kind: 'human' }, { kind: 'ai', cap: 'random', lvl: 'normal' }, { kind: 'ai', cap: 'random', lvl: 'normal' }, { kind: 'ai', cap: 'random', lvl: 'normal' }], color: 1 };
 function onlineHome(){
   ONLINE.view = 'home'; ONLINE.on = false;
@@ -9719,11 +9770,11 @@ function onlineHome(){
   const o = el(startWrap(`
     ${startHead('online')}
     <div class="row"><b>Dein Piratenname</b> <input id="onname" maxlength="18" value="${ESC(ONLINE.name || onlineName())}" style="font:16px system-ui;width:180px"> <span id="onstat" class="on"></span></div>
-    ${ONLINE.games.length ? `<div class="sep">deine Partien</div><div class="ongames">${ONLINE.games.map(g => `<div class="ong"><b>${g.code}</b> <span>${g.seats.map((s, i) => `<span class="dot" style="background:${PALETTE[s.color % PALETTE.length][0]}"></span>${ESC(s.kind === 'ai' && !s.name ? 'Kapitän' : s.name === 'Open seat' ? 'freier Platz' : s.name)}${i === g.you ? ' (du)' : ''}`).join(', ')}</span> <small>${st(g)}</small> <button class="btn sm main" data-open="${g.code}">${g.status === 'done' ? 'Ansehen' : 'Öffnen'}</button>${(ONLINE.features || []).includes('close') && g.status !== 'done' && g.seats[g.you] && g.seats[g.you].host ? ` <button class="btn sm" data-close="${g.code}" title="Diese Partie für alle schließen">✖ Schließen</button>` : ''}</div>`).join('')}</div>` : ''}
+    ${ONLINE.games.length ? `<div class="sep">deine Partien</div><div class="ongames">${ONLINE.games.map(g => `<div class="ong"><b>${g.code}</b> <span>${g.seats.map((s, i) => `<span class="dot" style="background:${colCss(s.color)}"></span>${ESC(s.kind === 'ai' && !s.name ? 'Kapitän' : s.name === 'Open seat' ? 'freier Platz' : s.name)}${i === g.you ? ' (du)' : ''}`).join(', ')}</span> <small>${st(g)}</small> <button class="btn sm main" data-open="${g.code}">${g.status === 'done' ? 'Ansehen' : 'Öffnen'}</button>${(ONLINE.features || []).includes('close') && g.status !== 'done' && g.seats[g.you] && g.seats[g.you].host ? ` <button class="btn sm" data-close="${g.code}" title="Diese Partie für alle schließen">✖ Schließen</button>` : ''}</div>`).join('')}</div>` : ''}
     <div class="sep">neue Partie</div>
     <div class="row"><b>Spieler</b> ${[2,3,4,5].map(k => `<button class="btn np ${ON_NEW.n === k ? 'main' : ''}" data-n="${k}">${k}</button>`).join('')}</div>
-    <div class="plist">${Array.from({ length: ON_NEW.n }, (_, i) => i === 0 ? `<div class="pin"><span class="dot" style="background:${PALETTE[ON_NEW.color][0]}"></span><b style="min-width:150px">Du</b>
-        <span class="sw">${PALETTE.map((c, k) => `<i data-k="${k}" title="${farbeDe(c[1])}" class="${ON_NEW.color === k ? 'on' : ''}" style="background:${c[0]}"></i>`).join('')}</span></div>` :
+    <div class="plist">${Array.from({ length: ON_NEW.n }, (_, i) => i === 0 ? `<div class="pin"><span class="dot" style="background:${colCss(ON_NEW.color)}"></span><b style="min-width:150px">Du</b>
+        <span class="sw">${PALETTE.map((c, k) => `<i data-k="${k}" title="${farbeDe(c[1])}" class="${ON_NEW.color === k ? 'on' : ''}" style="background:${c[0]}"></i>`).join('')}${onRnd() ? rndSw('', ON_NEW.color < 0) : ''}</span></div>` :
       `<div class="pin"><span class="dot" style="background:#999"></span><select data-w="${i}">${ON_CAPS().map(([v, n]) => `<option value="${v}" ${(ON_NEW.seats[i].kind === 'ai' ? ON_NEW.seats[i].cap : '') === v ? 'selected' : ''}>${ESC(n)}</option>`).join('')}</select>
         ${ON_NEW.seats[i].kind === 'ai' ? `<select data-l="${i}">${Object.keys(LEVEL_NAMES).map(l => `<option value="${l}" ${ON_NEW.seats[i].lvl === l ? 'selected' : ''}>${LEVEL_NAMES[l]}</option>`).join('')}</select>` : '<small>freier Platz – Einladungslink teilen</small>'}</div>`).join('')}</div>
     <button class="btn main" id="oncreate" style="align-self:center;font-size:19px">🏴‍☠️ Partie erstellen</button>
@@ -9744,9 +9795,11 @@ function onlineHome(){
   o.querySelectorAll('[data-l]').forEach(s => s.onchange = () => { ON_NEW.seats[+s.dataset.l].lvl = s.value; });
   o.querySelector('#oncreate').onclick = async () => {
     nm.onchange();
+    if (ON_NEW.color < 0 && !onRnd()) ON_NEW.color = Math.floor(Math.random() * PALETTE.length);
     const used = [ON_NEW.color];
     const seats = ON_NEW.seats.slice(0, ON_NEW.n).map((s, i) => { if (!i) return null; const o2 = Object.assign({}, s);
       if (s.kind === 'ai' && s.cap !== 'random') { const k = PALETTE.findIndex(c => c[1] === (CAPTAINS[s.cap] || {}).color); if (k >= 0 && !used.includes(k)) o2.color = k; }
+      if (s.kind === 'ai' && s.cap === 'random' && onRnd()) o2.color = RND;
       if (o2.color === undefined) { let k = 0; while (used.includes(k)) k++; o2.color = k; }
       used.push(o2.color); return o2; });
     try { await orequest({ t: 'create', n: ON_NEW.n, color: ON_NEW.color, seats }); } catch(e){ toast('⚠ ' + ESC(e.message), 3500); }
@@ -9764,13 +9817,13 @@ function onlineRoomDraw(){
   const R = ONLINE.room, me = R.you, host = R.seats[me] && R.seats[me].host, full = R.seats.every(s => s.taken);
   box.innerHTML = `<div class="h" style="font-size:24px;text-align:center">Partie <span class="bigcode">${R.code}</span></div>
     <div class="row" style="justify-content:center"><input id="oninv" readonly value="${ESC(inviteLink(R.code))}" style="font:13px system-ui;width:min(420px,70vw)"> <button class="btn sm main" id="oncopy">Einladungslink kopieren</button></div>
-    <div class="onseats">${R.seats.map((s, i) => { const col = PALETTE[s.color % PALETTE.length][0], cap = s.kind === 'ai' && CAPTAINS[s.cap] ? s.cap : null;
+    <div class="onseats">${R.seats.map((s, i) => { const col = colPor(s.color), cap = s.kind === 'ai' && CAPTAINS[s.cap] ? s.cap : null;
       const who = s.kind === 'ai' ? `${cap ? (SHOW_POR ? porImg(cap, 'sm', col) : '🦜') + ` ${ESC(CAPTAINS[cap].name)} <small>${ESC(CAPTAINS[cap].title)}</small>` : (SHOW_POR ? `<span class="por ph sm" style="--pc:${col}">?</span>` : '🦜') + ' Zufälliger Kapitän'} <small>· ${LEVEL_NAMES[s.lvl] || ''}</small>`
         : s.taken ? `${SHOW_POR ? porPh('sm', col) : ''} ${ESC(s.name)}${i === me ? ' <small>(du)</small>' : ''}${s.host ? ' <small>⚓ Gastgeber</small>' : ''}` : `<i>freier Platz – wartet auf einen Freund …</i>`;
       const ctl = host && i !== me ? `<select data-ss="${i}"><option value="">Mensch</option>${ON_CAPS().slice(1).map(([v, n]) => `<option value="${v}" ${s.kind === 'ai' && s.cap === v ? 'selected' : ''}>${ESC(n)}</option>`).join('')}<option value="_remove">✖ Platz entfernen</option></select>
         ${s.kind === 'ai' ? `<select data-sl="${i}">${Object.keys(LEVEL_NAMES).map(l => `<option value="${l}" ${s.lvl === l ? 'selected' : ''}>${LEVEL_NAMES[l]}</option>`).join('')}</select>` : ''}` : '';
-      const sw = (i === me || (host && s.kind === 'ai')) ? `<span class="sw">${PALETTE.map((c, k) => `<i data-seat="${i}" data-k="${k}" title="${farbeDe(c[1])}" class="${s.color === k ? 'on' : ''} ${R.seats.some((x, j) => j !== i && x.color === k) ? 'used' : ''}" style="background:${c[0]}"></i>`).join('')}</span>` : '';
-      return `<div class="onseat" style="--pc:${col}"><span class="dot" style="background:${col}"></span><div class="who">${who}</div>
+      const sw = (i === me || (host && s.kind === 'ai')) ? `<span class="sw">${PALETTE.map((c, k) => `<i data-seat="${i}" data-k="${k}" title="${farbeDe(c[1])}" class="${s.color === k ? 'on' : ''} ${R.seats.some((x, j) => j !== i && x.color === k) ? 'used' : ''}" style="background:${c[0]}"></i>`).join('')}${onRnd() ? rndSw(`data-seat="${i}"`, s.color < 0) : ''}</span>` : '';
+      return `<div class="onseat" style="--pc:${col}"><span class="dot" style="background:${colCss(s.color)}"></span><div class="who">${who}</div>
         <div class="ctl">${s.kind === 'human' && s.taken ? `<small class="${s.online ? 'here' : 'away'}">${s.online ? '● online' : '○ weg'}</small>` : ''}${ctl}</div>${sw}</div>`; }).join('')}</div>
     ${host && R.seats.length < 5 ? `<button class="btn sm" id="onadd" style="align-self:flex-start">+ Platz hinzufügen</button>` : ''}
     <div class="row" style="justify-content:center;gap:12px">${host ? `<button class="btn main ${full ? '' : 'off'}" id="onstartg" style="font-size:19px">⛵ Segel setzen</button>` : `<i>Der Gastgeber setzt gleich die Segel …</i>`}<button class="btn" id="onleave">${host ? 'Partie schließen' : 'Verlassen'}</button></div>
@@ -9778,7 +9831,7 @@ function onlineRoomDraw(){
   box.querySelector('#oncopy').onclick = () => { const i = box.querySelector('#oninv'); i.select(); try { navigator.clipboard.writeText(i.value); } catch(e){ document.execCommand('copy'); } toast('Einladungslink kopiert.'); };
   box.querySelectorAll('.sw i').forEach(s => s.onclick = () => osend({ t: 'color', code: R.code, seat: +s.dataset.seat, k: +s.dataset.k }));
   box.querySelectorAll('[data-ss]').forEach(s => s.onchange = () => { const i = +s.dataset.ss, v = s.value;
-    osend({ t: 'seat', code: R.code, seat: i, s: v === '_remove' ? { kind: 'remove' } : v ? { kind: 'ai', cap: v, lvl: (R.seats[i].lvl || 'normal'), color: (() => { const k = PALETTE.findIndex(c => c[1] === (CAPTAINS[v] || {}).color); return k >= 0 && !R.seats.some((x, j) => j !== i && x.color === k) ? k : R.seats[i].color; })() } : { kind: 'human' } }); });
+    osend({ t: 'seat', code: R.code, seat: i, s: v === '_remove' ? { kind: 'remove' } : v ? { kind: 'ai', cap: v, lvl: (R.seats[i].lvl || 'normal'), color: (() => { if (v === 'random' && onRnd()) return RND; const k = PALETTE.findIndex(c => c[1] === (CAPTAINS[v] || {}).color); return k >= 0 && !R.seats.some((x, j) => j !== i && x.color === k) ? k : R.seats[i].color; })() } : { kind: 'human' } }); });
   box.querySelectorAll('[data-sl]').forEach(s => s.onchange = () => { const i = +s.dataset.sl; osend({ t: 'seat', code: R.code, seat: i, s: { kind: 'ai', cap: R.seats[i].cap || 'random', lvl: s.value, color: R.seats[i].color } }); });
   const add = box.querySelector('#onadd'); if (add) add.onclick = () => osend({ t: 'add_seat', code: R.code });
   const sg = box.querySelector('#onstartg'); if (sg) sg.onclick = () => { if (!full) return toast('Noch sind nicht alle Plätze besetzt.'); SFX('parrot'); osend({ t: 'start', code: R.code }); };
@@ -9807,20 +9860,6 @@ function onlineBootParam(){
 // Start
 // ====================================================================================================
 // Spielstand bleibt erhalten, wenn eine neue Version der Seite nachgeladen wird (sonst Start mit Fortsetzen-Knopf aus dem Browser-Speicher)
-(function init(){
-  try { giStart(); } catch(e){}
-  const LD = document.getElementById('gzload'); if (LD) { LD.classList.add('done'); setTimeout(() => LD.remove(), 700); }
-  const hot = window.claude && window.claude.hot;
-  try { if (hot && hot.snapshot) hot.snapshot(() => G ? { G, APP } : {}); } catch(e){}
-  // Nach einem Sprachwechsel mitten in der Hotseat-Partie sofort weiterspielen
-  try { if (sessionStorage.getItem('gz_resume')) { sessionStorage.removeItem('gz_resume'); const sv = loadSave(); if (sv) { G = sv.G; APP = sv.APP; APP.ai = APP.ai || []; VIEW = null; setColors(); refresh(); return; } } } catch(e){ console.error(e); }
-  if (onlineBootParam()) return;
-  let tab = location.protocol === 'file:' ? 'hotseat' : 'online';   // Datei auf dem PC: Hotseat, Webseite: Online (zuletzt gewählter Reiter gewinnt)
-  try { tab = localStorage.getItem('gz_tab') || tab; } catch(e){}
-  const boot = d => { if (d && d.G) { G = d.G; APP = d.APP; APP.ai = APP.ai || []; VIEW = null; setColors(); refresh(); } else if (tab === 'online' && !loadSave()) onlineStart(); else startScreen(); };
-  if (hot && hot.ready) hot.ready(boot); else boot(hot && hot.data);
-})();
-
 // ====================================================================================================
 // Letzte Aktion je Spieler (Spielerleiste oben: Umschalten zwischen „last action“ und Status)
 // ====================================================================================================
@@ -9871,7 +9910,7 @@ function trackNotes(prev, a, L){
       case 'treasure_found': add(e.player, T(`💰 Schatz gefunden: ${e.gold} Gold`)); break;
       case 'treasure_wrong': add(e.player, T('✖ Falscher Ort (−3 🎭)')); break;
       case 'board_result': add(e.attacker, T(e.win ? `⚔️ Gefecht gewonnen (${e.att}:${e.def})` : `⚔️ Gefecht verloren (${e.att}:${e.def})`)); break;
-      case 'colonial_sunk': if (e.by && e.by.kind==='player') add(e.by.id, T(`☠ Versenkt ${derS(e.ship,'a')}`)); break;
+      case 'colonial_sunk': if (e.by && e.by.kind==='player') add(e.by.id, T(`☠ Versenkt ${derS(e.ship,'a')}${sunkInf(e)}`)); break;
       case 'plunder_gold': add(e.winner, T(`💰 Plündert ${e.gold} Gold`)); break;
       case 'plunder_goods': add(e.winner, T(`📦 Plündert ${e.n} Waren`)); break;
       case 'player_sunk': add(e.player, T('☠ Schiff gesunken!')); break;
@@ -10146,6 +10185,20 @@ function upEffect(key, lv){
   const v = UPV[key][lv];
   return ({ kanonen:`${v} Kanonen`, takelage:`Tempo ${v}`, quartiere:`${v} Tatkraft pro Tag`, frachtraum:`${v} Plätze unter Deck`, kombuese:`${v} Einflusskarten`, kajuete:`${v} Außenposten` })[key];
 }
+// Start ganz am Ende, damit beim Laden eines Spielstands alle Konstanten (z. B. incomeTiles) schon da sind
+(function init(){
+  try { giStart(); } catch(e){}
+  const LD = document.getElementById('gzload'); if (LD) { LD.classList.add('done'); setTimeout(() => LD.remove(), 700); }
+  const hot = window.claude && window.claude.hot;
+  try { if (hot && hot.snapshot) hot.snapshot(() => G ? { G, APP } : {}); } catch(e){}
+  // Nach einem Sprachwechsel mitten in der Hotseat-Partie sofort weiterspielen
+  try { if (sessionStorage.getItem('gz_resume')) { sessionStorage.removeItem('gz_resume'); const sv = loadSave(); if (sv) { G = sv.G; APP = sv.APP; APP.ai = APP.ai || []; VIEW = null; setColors(); refresh(); return; } } } catch(e){ console.error(e); }
+  if (onlineBootParam()) return;
+  let tab = location.protocol === 'file:' ? 'hotseat' : 'online';   // Datei auf dem PC: Hotseat, Webseite: Online (zuletzt gewählter Reiter gewinnt)
+  try { tab = localStorage.getItem('gz_tab') || tab; } catch(e){}
+  const boot = d => { if (d && d.G) { G = d.G; APP = d.APP; APP.ai = APP.ai || []; VIEW = null; setColors(); refresh(); } else if (tab === 'online' && !loadSave()) onlineStart(); else startScreen(); };
+  if (hot && hot.ready) hot.ready(boot); else boot(hot && hot.data);
+})();
 
 </script>
 <script>
