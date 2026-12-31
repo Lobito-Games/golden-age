@@ -13,7 +13,7 @@
 // Sprache: gespeicherte Wahl (Umschalter), sonst Browsersprache (deutsch -> Deutsch, alles andere -> Englisch)
 (function(){ var l = null; try { l = localStorage.getItem('gz_lang'); } catch(e){}
   if (l !== 'de' && l !== 'en') l = /^de\b/i.test(navigator.language || '') ? 'de' : 'en';
-  window.GZ_LANG = l; window.GZ_BUILD = '2026-12-30 22:40'; document.documentElement.lang = l; if (l === 'de') document.title = 'Das goldene Zeitalter'; })();
+  window.GZ_LANG = l; window.GZ_BUILD = '2026-12-30 23:55'; document.documentElement.lang = l; if (l === 'de') document.title = 'Das goldene Zeitalter'; })();
 // Angaben für „als App installieren“ (Name, Symbol, eigenes Fenster) – nur auf der Webseite, nicht als lokale Datei oder eingebettet
 (function(){ try { if (!/^https?:$/.test(location.protocol) || window.top !== window.self) return;
   var i = function(n){ return document.querySelector('link[rel=icon][sizes="' + n + 'x' + n + '"]').href; }, u = location.origin + location.pathname, n = document.title, l = document.createElement('link');
@@ -6981,7 +6981,7 @@ function onlineRoomDraw(){
     ONLINE.closing = R.code; osend({ t: 'leave', code: R.code }); };
 }
 function onlineLeaveGame(){
-  ONLINE.on = false; ONLINE.queue = []; if (ONLINE.waiting) { ONLINE.waiting.res(false); ONLINE.waiting = null; } ONLINE.code = null; ONLINE.room = null; G = null; APP = null; ME = null; VIEW = null;
+  ONLINE.on = false; ONLINE.queue = []; if (ONLINE.waiting) { ONLINE.waiting.res(false); ONLINE.waiting = null; } ONLINE.code = null; ONLINE.room = null; G = null; APP = null; ME = null; VIEW = null; Object.keys(D.treasures).forEach(k => { if (/^schatz_h\d/.test(k)) delete D.treasures[k]; });   /* Platzhalter nicht in den Stapel der nächsten Hotseat-Partie */
   document.querySelectorAll('#onbar,#onchat').forEach(n => n.remove()); document.getElementById('stage').innerHTML = '';
   try { history.replaceState(null, '', location.pathname + (new URLSearchParams(location.search).get('server') ? '?server=' + encodeURIComponent(onlineServer()) : '')); } catch(e){}
   osend({ t: 'my_games' }); onlineHome();
@@ -10882,7 +10882,7 @@ function onlineRoomDraw(){
     ONLINE.closing = R.code; osend({ t: 'leave', code: R.code }); };
 }
 function onlineLeaveGame(){
-  ONLINE.on = false; ONLINE.queue = []; if (ONLINE.waiting) { ONLINE.waiting.res(false); ONLINE.waiting = null; } ONLINE.code = null; ONLINE.room = null; G = null; APP = null; ME = null; VIEW = null;
+  ONLINE.on = false; ONLINE.queue = []; if (ONLINE.waiting) { ONLINE.waiting.res(false); ONLINE.waiting = null; } ONLINE.code = null; ONLINE.room = null; G = null; APP = null; ME = null; VIEW = null; Object.keys(D.treasures).forEach(k => { if (/^schatz_h\d/.test(k)) delete D.treasures[k]; });   /* Platzhalter nicht in den Stapel der nächsten Hotseat-Partie */
   document.querySelectorAll('#onbar,#onchat').forEach(n => n.remove()); document.getElementById('stage').innerHTML = '';
   try { history.replaceState(null, '', location.pathname + (new URLSearchParams(location.search).get('server') ? '?server=' + encodeURIComponent(onlineServer()) : '')); } catch(e){}
   osend({ t: 'my_games' }); onlineHome();
